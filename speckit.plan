@@ -1,0 +1,811 @@
+# Spec-Kit Plan
+# Todo Phase 1 Console Application - Architecture
+
+## Project Structure
+
+```
+todo-phase1-console/
+├── src/
+│   ├── __init__.py
+│   ├── main.py              # Entry point and CLI loop
+│   ├── models/
+│   │   ├── __init__.py
+│   │   └── task.py          # Task data model and validation
+│   ├── storage/
+│   │   ├── __init__.py
+│   │   └── task_store.py    # In-memory task storage
+│   ├── commands/
+│   │   ├── __init__.py
+│   │   ├── base.py          # Command interface
+│   │   ├── add.py           # Add task command
+│   │   ├── list.py          # List/view tasks command
+│   │   ├── update.py        # Update task command
+│   │   ├── delete.py        # Delete task command
+│   │   ├── complete.py      # Complete/incomplete commands
+│   │   └── help.py          # Help command
+│   ├── parsers/
+│   │   ├── __init__.py
+│   │   └── command_parser.py # Parse user input into commands
+│   └── ui/
+│       ├── __init__.py
+│       └── formatter.py     # Output formatting utilities
+├── tests/
+│   ├── __init__.py
+│   ├── test_task.py
+│   ├── test_task_store.py
+│   ├── test_commands.py
+│   └── test_parser.py
+├── speckit.constitution
+├── speckit.specify
+├── speckit.plan            # This file
+├── pyproject.toml
+├── README.md
+└── main.py                 # Root entry point (imports src.main)
+```
+
+---
+
+## Module Responsibilities
+
+### 1. src/main.py
+**Purpose**: Application entry point and main command loop
+
+**Responsibilities**:
+- Initialize the application
+- Display welcome message
+- Run the main REPL (Read-Eval-Print Loop)
+- Handle user input
+- Coordinate command parsing and execution
+- Handle graceful shutdown
+- Display goodbye message
+
+**Key Functions**:
+- `main()` - Entry point
+- `display_welcome()` - Show welcome banner
+- `display_goodbye()` - Show exit message
+- `run_repl()` - Main command loop
+
+**Dependencies**:
+- `parsers.command_parser`
+- `storage.task_store`
+- `ui.formatter`
+
+---
+
+### 2. src/models/task.py
+**Purpose**: Task data model with validation
+
+**Responsibilities**:
+- Define Task data structure
+- Validate task field constraints
+- Provide task serialization for display
+- Enforce business rules (character limits, required fields)
+
+**Key Classes**:
+```python
+class Task:
+    id: int
+    title: str
+    description: str
+    completed: bool
+```
+
+**Key Methods**:
+- `__init__(id, title, description="", completed=False)`
+- `validate_title(title)` - Static method
+- `validate_description(description)` - Static method
+- `to_dict()` - Return task as dictionary
+- `__str__()` - String representation
+
+**Validation Rules**:
+- Title: non-empty, max 200 chars
+- Description: optional, max 1000 chars
+- ID: positive integer
+- Completed: boolean
+
+**Dependencies**: None (pure data model)
+
+---
+
+### 3. src/storage/task_store.py
+**Purpose**: In-memory task storage and retrieval
+
+**Responsibilities**:
+- Store tasks in memory (dictionary)
+- Generate unique task IDs
+- Provide CRUD operations
+- Maintain task collection state
+
+**Key Classes**:
+```python
+class TaskStore:
+    _tasks: dict[int, Task]
+    _next_id: int
+```
+
+**Key Methods**:
+- `__init__()` - Initialize empty store
+- `add_task(title, description="") -> Task` - Create and store task
+- `get_task(task_id) -> Task | None` - Retrieve single task
+- `get_all_tasks() -> list[Task]` - Retrieve all tasks
+- `update_task(task_id, title=None, description=None) -> Task` - Update task
+- `delete_task(task_id) -> Task | None` - Remove task
+- `toggle_complete(task_id, completed) -> Task` - Update status
+- `_generate_id() -> int` - Generate next ID
+
+**Data Structure**:
+- Dictionary mapping task ID to Task object
+- Auto-incrementing ID counter
+
+**Error Handling**:
+- Returns None for non-existent task IDs
+- Raises ValueError for invalid inputs
+
+**Dependencies**:
+- `models.task.Task`
+
+---
+
+### 4. src/parsers/command_parser.py
+**Purpose**: Parse user input into command objects
+
+**Responsibilities**:
+- Tokenize user input
+- Identify command type
+- Extract command arguments
+- Validate basic command syntax
+- Route to appropriate command handler
+
+**Key Classes**:
+```python
+class CommandParser:
+    _command_registry: dict[str, Command]
+```
+
+**Key Methods**:
+- `__init__(task_store)` - Initialize with command registry
+- `parse(input_string) -> Command` - Parse input to command
+- `_tokenize(input_string) -> list[str]` - Split input into tokens
+- `_extract_quoted_args(input_string) -> list[str]` - Handle quoted strings
+- `register_command(name, command_class)` - Register command handler
+
+**Parsing Rules**:
+- Case-insensitive command names
+- Support quoted arguments for multi-word strings
+- Trim whitespace from all inputs
+- Handle empty input gracefully
+
+**Dependencies**:
+- `commands.base.Command`
+- All command implementations
+- `storage.task_store.TaskStore`
+
+---
+
+### 5. src/commands/base.py
+**Purpose**: Command interface and base class
+
+**Responsibilities**:
+- Define command contract
+- Provide common command functionality
+- Standardize command execution
+
+**Key Classes**:
+```python
+class Command(ABC):
+    task_store: TaskStore
+    
+    @abstractmethod
+    def execute(self, args: list[str]) -> str
+    
+    @abstractmethod
+    def validate_args(self, args: list[str]) -> None
+```
+
+**Key Methods**:
+- `execute(args)` - Execute command (abstract)
+- `validate_args(args)` - Validate arguments (abstract)
+- `format_success(message)` - Format success message
+- `format_error(message)` - Format error message
+
+**Dependencies**:
+- `storage.task_store.TaskStore`
+
+---
+
+### 6. src/commands/*.py (Individual Commands)
+**Purpose**: Implement specific command logic
+
+Each command module contains one command class:
+
+#### add.py - AddCommand
+- Parse title and optional description
+- Validate inputs
+- Create task via TaskStore
+- Return formatted success message
+
+#### list.py - ListCommand
+- Handle two modes: list all or list single
+- Format task list for display
+- Handle empty list case
+- Show task details for single task view
+
+#### update.py - UpdateCommand
+- Parse task ID and field to update
+- Validate new values
+- Update task via TaskStore
+- Return formatted success message
+
+#### delete.py - DeleteCommand
+- Parse task ID
+- Delete task via TaskStore
+- Return confirmation message
+
+#### complete.py - CompleteCommand, IncompleteCommand
+- Parse task ID
+- Toggle completion status
+- Return status change confirmation
+
+#### help.py - HelpCommand
+- Display available commands
+- Show command syntax
+- Provide usage examples
+
+**Common Pattern**:
+```python
+class XxxCommand(Command):
+    def execute(self, args: list[str]) -> str:
+        self.validate_args(args)
+        # Command logic
+        return self.format_success(message)
+    
+    def validate_args(self, args: list[str]) -> None:
+        # Validation logic
+        # Raise ValueError if invalid
+```
+
+**Dependencies**:
+- `commands.base.Command`
+- `storage.task_store.TaskStore`
+- `ui.formatter` (for output formatting)
+
+---
+
+### 7. src/ui/formatter.py
+**Purpose**: Format output for display
+
+**Responsibilities**:
+- Format task lists
+- Format single task details
+- Format success/error messages
+- Provide consistent visual styling
+- Handle empty states
+
+**Key Functions**:
+- `format_task_list(tasks: list[Task]) -> str` - Format all tasks
+- `format_task_detail(task: Task) -> str` - Format single task
+- `format_success(message: str) -> str` - Green checkmark + message
+- `format_error(message: str) -> str` - Red X + message
+- `format_welcome() -> str` - Welcome banner
+- `format_goodbye() -> str` - Goodbye message
+- `format_help() -> str` - Help text
+
+**Visual Elements**:
+- `[✓]` for completed tasks
+- `[ ]` for incomplete tasks
+- `✓` prefix for success messages
+- `✗` prefix for error messages
+
+**Dependencies**: None (pure formatting functions)
+
+---
+
+## Application Flow
+
+### Startup Sequence
+```
+1. main() called
+   ↓
+2. Initialize TaskStore()
+   ↓
+3. Initialize CommandParser(task_store)
+   ↓
+4. Register all commands
+   ↓
+5. Display welcome message
+   ↓
+6. Enter REPL loop
+```
+
+### REPL Loop (Read-Eval-Print Loop)
+```
+┌─────────────────────────────────────┐
+│ START LOOP                          │
+└─────────────────────────────────────┘
+          ↓
+┌─────────────────────────────────────┐
+│ 1. Display prompt ("> ")            │
+└─────────────────────────────────────┘
+          ↓
+┌─────────────────────────────────────┐
+│ 2. Read user input                  │
+└─────────────────────────────────────┘
+          ↓
+┌─────────────────────────────────────┐
+│ 3. Check for quit/exit              │
+│    If yes → SHUTDOWN                │
+└─────────────────────────────────────┘
+          ↓
+┌─────────────────────────────────────┐
+│ 4. Parse input → Command object     │
+└─────────────────────────────────────┘
+          ↓
+┌─────────────────────────────────────┐
+│ 5. Execute command                  │
+└─────────────────────────────────────┘
+          ↓
+┌─────────────────────────────────────┐
+│ 6. Display result                   │
+└─────────────────────────────────────┘
+          ↓
+┌─────────────────────────────────────┐
+│ 7. Handle any errors                │
+└─────────────────────────────────────┘
+          ↓
+     (Loop back to step 1)
+```
+
+### Command Execution Flow
+```
+User Input
+    ↓
+CommandParser.parse(input)
+    ↓
+Identify command type
+    ↓
+Create Command instance
+    ↓
+Command.validate_args(args)
+    ↓
+[If invalid] → Raise ValueError → Display error → Return to REPL
+    ↓
+Command.execute(args)
+    ↓
+Interact with TaskStore
+    ↓
+Return formatted result
+    ↓
+Display to user
+    ↓
+Return to REPL
+```
+
+### Shutdown Sequence
+```
+1. User types "quit" or "exit"
+   ↓
+2. Exit REPL loop
+   ↓
+3. Display goodbye message
+   ↓
+4. Return from main()
+   ↓
+5. Application terminates
+```
+
+---
+
+## Data Flow
+
+### Task Creation Flow
+```
+User: add "Task title" "Description"
+    ↓
+CommandParser parses input
+    ↓
+Creates AddCommand with args
+    ↓
+AddCommand.validate_args()
+    ↓
+AddCommand.execute()
+    ↓
+TaskStore.add_task(title, desc)
+    ↓
+Task created with new ID
+    ↓
+Task stored in dictionary
+    ↓
+Return Task object
+    ↓
+Format success message
+    ↓
+Display to user
+```
+
+### Task Retrieval Flow
+```
+User: list
+    ↓
+ListCommand.execute([])
+    ↓
+TaskStore.get_all_tasks()
+    ↓
+Return list[Task]
+    ↓
+Format task list
+    ↓
+Display to user
+```
+
+### Task Update Flow
+```
+User: update 5 title "New title"
+    ↓
+UpdateCommand.execute([5, "title", "New title"])
+    ↓
+Parse ID and field
+    ↓
+TaskStore.update_task(5, title="New title")
+    ↓
+Get task by ID
+    ↓
+Validate new value
+    ↓
+Update task fields
+    ↓
+Return updated Task
+    ↓
+Format success message
+    ↓
+Display to user
+```
+
+---
+
+## Error Handling Strategy
+
+### Error Categories
+
+#### 1. Input Validation Errors
+**Where**: Command classes, Task model
+**How**: Raise `ValueError` with descriptive message
+**Examples**:
+- Empty title
+- Title/description too long
+- Invalid ID format (non-numeric)
+- Missing required arguments
+
+#### 2. Resource Not Found Errors
+**Where**: TaskStore operations
+**How**: Return `None`, command checks and raises `ValueError`
+**Examples**:
+- Task ID doesn't exist
+- Attempt to update non-existent task
+
+#### 3. Command Parsing Errors
+**Where**: CommandParser
+**How**: Raise `ValueError` for unknown commands
+**Examples**:
+- Unrecognized command name
+- Malformed input
+
+#### 4. System Errors
+**Where**: Main REPL loop
+**How**: Catch unexpected exceptions, log, continue
+**Examples**:
+- Unexpected runtime errors
+- Memory issues (unlikely in Phase 1)
+
+### Error Handling Pattern
+
+```python
+# In main REPL loop
+try:
+    command = parser.parse(user_input)
+    result = command.execute()
+    print(result)
+except ValueError as e:
+    # Expected errors (validation, not found, etc.)
+    print(formatter.format_error(str(e)))
+except KeyboardInterrupt:
+    # Ctrl+C handling
+    print("\nUse 'quit' or 'exit' to close the application")
+except Exception as e:
+    # Unexpected errors
+    print(formatter.format_error(f"Unexpected error: {str(e)}"))
+```
+
+### Error Message Standards
+
+**Format**: `✗ Error: [Clear description]`
+
+**Examples**:
+- `✗ Error: Title cannot be empty`
+- `✗ Error: Task with ID 5 not found`
+- `✗ Error: Title exceeds maximum length of 200 characters`
+- `✗ Error: Invalid command 'foo'. Type 'help' for available commands`
+- `✗ Error: Task ID must be a positive integer`
+
+### Error Recovery
+- All errors return user to the REPL prompt
+- Application never crashes on user input errors
+- State remains consistent after errors
+- No partial updates (atomic operations)
+
+---
+
+## In-Memory Storage Design
+
+### Data Structure
+```python
+class TaskStore:
+    def __init__(self):
+        self._tasks: dict[int, Task] = {}
+        self._next_id: int = 1
+```
+
+### Storage Characteristics
+- **Type**: Dictionary (hash map)
+- **Key**: Task ID (int)
+- **Value**: Task object
+- **Lookup**: O(1) average case
+- **Iteration**: O(n) for listing all tasks
+
+### ID Generation Strategy
+```python
+def _generate_id(self) -> int:
+    current_id = self._next_id
+    self._next_id += 1
+    return current_id
+```
+- Simple counter
+- Never reuse IDs (even after deletion)
+- Sequential, predictable
+- No gaps handling needed
+
+### Memory Considerations
+- Single-user, single-session
+- No persistence = no serialization
+- All data lost on exit (expected behavior)
+- Realistic limit: 10,000 tasks (per spec)
+- Estimated memory: ~1MB for 10k tasks
+
+### Thread Safety
+**Not Required** - Single-user, sequential execution only
+- No concurrent access
+- No async operations
+- Simple, synchronous operations
+
+---
+
+## Command Registry Design
+
+### Registration Pattern
+```python
+# In CommandParser.__init__
+self._command_registry = {
+    'add': AddCommand(task_store),
+    'list': ListCommand(task_store),
+    'update': UpdateCommand(task_store),
+    'delete': DeleteCommand(task_store),
+    'complete': CompleteCommand(task_store),
+    'incomplete': IncompleteCommand(task_store),
+    'help': HelpCommand(task_store),
+}
+```
+
+### Command Lookup
+```python
+def parse(self, input_string: str) -> Command:
+    tokens = self._tokenize(input_string)
+    command_name = tokens[0].lower()
+    
+    if command_name not in self._command_registry:
+        raise ValueError(f"Invalid command '{command_name}'")
+    
+    command = self._command_registry[command_name]
+    return command
+```
+
+### Extensibility
+- Easy to add new commands
+- Commands are self-contained
+- No modification to parser needed
+- Clear separation of concerns
+
+---
+
+## Input Parsing Strategy
+
+### Tokenization Rules
+1. Split by whitespace for non-quoted text
+2. Preserve spaces within quotes
+3. Support both single (') and double (") quotes
+4. Strip quotes from final tokens
+5. Trim whitespace from all tokens
+
+### Example Parsing
+```
+Input: add "Buy milk" "From store on 5th street"
+Tokens: ['add', 'Buy milk', 'From store on 5th street']
+
+Input: update 5 title "New title"
+Tokens: ['update', '5', 'title', 'New title']
+
+Input: list
+Tokens: ['list']
+
+Input: complete 3
+Tokens: ['complete', '3']
+```
+
+### Parser Implementation Approach
+```python
+import shlex  # Standard library for shell-like parsing
+
+def _tokenize(self, input_string: str) -> list[str]:
+    try:
+        tokens = shlex.split(input_string)
+        return [token.strip() for token in tokens]
+    except ValueError:
+        raise ValueError("Invalid input format")
+```
+
+---
+
+## Testing Strategy
+
+### Unit Test Coverage
+
+**models/task.py**:
+- Task creation with valid data
+- Validation of title (empty, too long)
+- Validation of description (too long)
+- Default values for optional fields
+
+**storage/task_store.py**:
+- Add task
+- Get task by ID
+- Get all tasks
+- Update task fields
+- Delete task
+- Toggle completion status
+- ID generation uniqueness
+- Handle non-existent IDs
+
+**commands/*.py**:
+- Each command with valid inputs
+- Each command with invalid inputs
+- Argument validation
+- Success message formatting
+- Error message formatting
+
+**parsers/command_parser.py**:
+- Parse valid commands
+- Parse commands with quotes
+- Handle invalid command names
+- Handle malformed input
+
+### Integration Tests
+- Full command flow from input to output
+- Multiple operations in sequence
+- State persistence across operations
+- Error recovery
+
+### Manual Testing Checklist
+- [ ] Add multiple tasks
+- [ ] View empty list
+- [ ] View populated list
+- [ ] View single task details
+- [ ] Update task title
+- [ ] Update task description
+- [ ] Mark task complete
+- [ ] Mark task incomplete
+- [ ] Delete task
+- [ ] All error conditions
+- [ ] Help command
+- [ ] Quit/exit commands
+
+---
+
+## Development Sequence
+
+### Phase 1A: Core Data Layer
+1. Implement Task model
+2. Implement TaskStore
+3. Unit tests for data layer
+
+### Phase 1B: UI Layer
+1. Implement formatter functions
+2. Test output formatting
+
+### Phase 1C: Command Layer
+1. Implement Command base class
+2. Implement each command class
+3. Unit tests for each command
+
+### Phase 1D: Parser Layer
+1. Implement CommandParser
+2. Register all commands
+3. Test parsing
+
+### Phase 1E: Main Application
+1. Implement main REPL
+2. Wire all components
+3. Integration testing
+
+### Phase 1F: Polish
+1. Error handling refinement
+2. Message formatting improvements
+3. Manual testing
+4. Documentation
+
+---
+
+## Success Criteria
+
+### Functional Requirements ✓
+- All user stories implemented
+- All acceptance criteria met
+- All commands working as specified
+
+### Non-Functional Requirements ✓
+- Clean, readable code
+- Proper error handling
+- No external dependencies
+- Python 3.13+ compatible
+- Fast response times (<100ms)
+
+### Documentation ✓
+- All modules documented
+- All functions have docstrings
+- README with usage instructions
+- Specs complete and accurate
+
+### Testing ✓
+- >90% code coverage
+- All unit tests passing
+- All integration tests passing
+- Manual test scenarios completed
+
+---
+
+## Constraints Compliance
+
+✓ **Single-user**: No multi-user considerations  
+✓ **Sequential execution**: No async/await, no threads  
+✓ **No persistence**: Data exists only in memory during runtime  
+✓ **No database**: Simple dictionary storage  
+✓ **No external libraries**: Standard library only  
+✓ **CLI only**: No GUI, no web interface  
+✓ **In-memory**: All data in RAM, lost on exit  
+
+---
+
+## Non-Goals (Explicitly Out of Scope)
+
+- File I/O or persistence
+- Configuration files
+- Multiple user support
+- Networked/distributed operation
+- Database integration
+- Advanced features (search, filter, sort, tags, priorities)
+- Undo/redo functionality
+- Task history or audit log
+- Data import/export
+- Scheduled tasks or reminders
+
+---
+
+## Summary
+
+This plan provides a clean, modular architecture for a CLI-based in-memory todo application. The design emphasizes:
+
+1. **Separation of Concerns**: Clear module boundaries
+2. **Simplicity**: No unnecessary complexity
+3. **Testability**: Each component independently testable
+4. **Maintainability**: Clear code organization
+5. **Extensibility**: Easy to add new commands
+6. **User Experience**: Clear messages and error handling
+
+The architecture supports all requirements from speckit.specify while adhering to all constraints from speckit.constitution.

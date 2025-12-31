@@ -1,0 +1,21 @@
+# Task T-020: Manual Testing Script
+# This script demonstrates all 5 basic features
+
+# Test scenario: Complete workflow
+add "Buy groceries"
+list
+add "Write report" "Complete quarterly sales analysis"
+add "Call dentist"
+list
+list 2
+update 1 title "Buy groceries and cook dinner"
+list
+complete 2
+list
+incomplete 2
+complete 3
+list
+delete 1
+list
+help
+quit

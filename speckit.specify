@@ -1,0 +1,306 @@
+# Spec-Kit Specification
+# Todo Phase 1 Console Application
+
+## Overview
+A command-line todo list application that runs entirely in memory, allowing users to manage tasks through simple text commands.
+
+## Data Model
+
+### Task Entity
+Each task has the following fields:
+- **id**: Integer, auto-incremented, unique identifier
+- **title**: String, required, task name (max 200 chars)
+- **description**: String, optional, detailed task information (max 1000 chars)
+- **completed**: Boolean, default false, completion status
+
+## User Stories
+
+### US-1: Add Task
+**As a** user  
+**I want to** add a new task with a title and optional description  
+**So that** I can track things I need to do
+
+#### Acceptance Criteria
+- AC-1.1: User can add a task with just a title
+- AC-1.2: User can add a task with title and description
+- AC-1.3: System assigns a unique ID to each new task
+- AC-1.4: New tasks are marked as incomplete by default
+- AC-1.5: System confirms task creation with task details
+- AC-1.6: Title cannot be empty
+- AC-1.7: System rejects tasks with title exceeding 200 characters
+- AC-1.8: System rejects tasks with description exceeding 1000 characters
+
+#### CLI Interaction Examples
+```
+> add "Buy groceries"
+✓ Task added successfully
+  ID: 1
+  Title: Buy groceries
+  Description: 
+  Status: Incomplete
+
+> add "Write report" "Complete quarterly sales report by Friday"
+✓ Task added successfully
+  ID: 2
+  Title: Write report
+  Description: Complete quarterly sales report by Friday
+  Status: Incomplete
+
+> add ""
+✗ Error: Title cannot be empty
+```
+
+---
+
+### US-2: View Tasks
+**As a** user  
+**I want to** view all my tasks  
+**So that** I can see what I need to do
+
+#### Acceptance Criteria
+- AC-2.1: User can view all tasks
+- AC-2.2: Tasks are displayed with ID, title, and completion status
+- AC-2.3: Completed tasks are visually distinguished from incomplete tasks
+- AC-2.4: System shows message when no tasks exist
+- AC-2.5: Tasks are displayed in order of creation (by ID)
+- AC-2.6: User can view a single task with full details including description
+
+#### CLI Interaction Examples
+```
+> list
+Tasks:
+  [1] [ ] Buy groceries
+  [2] [ ] Write report
+  [3] [✓] Call dentist
+
+> list 2
+Task Details:
+  ID: 2
+  Title: Write report
+  Description: Complete quarterly sales report by Friday
+  Status: Incomplete
+
+> list
+No tasks found. Add a task to get started!
+```
+
+---
+
+### US-3: Update Task
+**As a** user  
+**I want to** update a task's title or description  
+**So that** I can correct mistakes or add more information
+
+#### Acceptance Criteria
+- AC-3.1: User can update a task's title by ID
+- AC-3.2: User can update a task's description by ID
+- AC-3.3: User can update both title and description simultaneously
+- AC-3.4: System confirms successful update with updated task details
+- AC-3.5: System shows error if task ID doesn't exist
+- AC-3.6: Updated title cannot be empty
+- AC-3.7: Updated title cannot exceed 200 characters
+- AC-3.8: Updated description cannot exceed 1000 characters
+- AC-3.9: Completion status is not affected by updates
+
+#### CLI Interaction Examples
+```
+> update 1 title "Buy groceries and cook dinner"
+✓ Task updated successfully
+  ID: 1
+  Title: Buy groceries and cook dinner
+  Description: 
+  Status: Incomplete
+
+> update 2 description "Q4 sales report - include regional breakdowns"
+✓ Task updated successfully
+  ID: 2
+  Title: Write report
+  Description: Q4 sales report - include regional breakdowns
+  Status: Incomplete
+
+> update 999 title "Invalid task"
+✗ Error: Task with ID 999 not found
+```
+
+---
+
+### US-4: Delete Task
+**As a** user  
+**I want to** delete a task  
+**So that** I can remove tasks I no longer need
+
+#### Acceptance Criteria
+- AC-4.1: User can delete a task by ID
+- AC-4.2: System confirms successful deletion
+- AC-4.3: Deleted task is permanently removed from the list
+- AC-4.4: System shows error if task ID doesn't exist
+- AC-4.5: User receives confirmation before deletion (optional safety feature)
+- AC-4.6: Subsequent task IDs are not affected by deletion
+
+#### CLI Interaction Examples
+```
+> delete 1
+✓ Task deleted successfully
+  ID: 1
+  Title: Buy groceries
+
+> list
+Tasks:
+  [2] [ ] Write report
+  [3] [✓] Call dentist
+
+> delete 999
+✗ Error: Task with ID 999 not found
+```
+
+---
+
+### US-5: Mark Task Complete/Incomplete
+**As a** user  
+**I want to** mark tasks as complete or incomplete  
+**So that** I can track my progress
+
+#### Acceptance Criteria
+- AC-5.1: User can mark a task as complete by ID
+- AC-5.2: User can mark a task as incomplete by ID
+- AC-5.3: System confirms status change
+- AC-5.4: Completed tasks show completion indicator
+- AC-5.5: System shows error if task ID doesn't exist
+- AC-5.6: Status changes are reflected immediately in list view
+
+#### CLI Interaction Examples
+```
+> complete 2
+✓ Task marked as complete
+  ID: 2
+  Title: Write report
+  Status: Complete
+
+> list
+Tasks:
+  [2] [✓] Write report
+  [3] [✓] Call dentist
+
+> incomplete 2
+✓ Task marked as incomplete
+  ID: 2
+  Title: Write report
+  Status: Incomplete
+
+> complete 999
+✗ Error: Task with ID 999 not found
+```
+
+---
+
+## Command Reference
+
+### Commands to Implement
+1. `add <title> [description]` - Add a new task
+2. `list` - Show all tasks
+3. `list <id>` - Show specific task details
+4. `update <id> title <new_title>` - Update task title
+5. `update <id> description <new_description>` - Update task description
+6. `delete <id>` - Delete a task
+7. `complete <id>` - Mark task as complete
+8. `incomplete <id>` - Mark task as incomplete
+9. `help` - Show available commands
+10. `quit` or `exit` - Exit the application
+
+### Command Behavior Standards
+- All commands are case-insensitive
+- Invalid commands show helpful error message
+- IDs must be positive integers
+- All string inputs are trimmed of leading/trailing whitespace
+- Empty inputs after trimming are treated as invalid
+
+---
+
+## Application Flow
+
+### Startup
+1. Display welcome message
+2. Show help prompt
+3. Enter command loop
+
+### Command Loop
+1. Display prompt (`> `)
+2. Accept user input
+3. Parse command
+4. Execute command
+5. Display result
+6. Return to step 1 (unless quit/exit)
+
+### Shutdown
+1. Display goodbye message
+2. Exit cleanly
+
+---
+
+## Error Handling
+
+### Error Types
+1. **Invalid Command**: Unknown command entered
+2. **Invalid ID**: Non-numeric or negative ID
+3. **Task Not Found**: ID doesn't match any task
+4. **Empty Input**: Required field is empty
+5. **Input Too Long**: Exceeds character limits
+6. **Missing Arguments**: Required arguments not provided
+
+### Error Message Format
+```
+✗ Error: [Clear description of what went wrong]
+```
+
+---
+
+## Testing Requirements
+
+### Unit Tests Required
+- Task creation with valid/invalid inputs
+- Task retrieval by ID
+- Task update operations
+- Task deletion
+- Status toggle operations
+- ID generation and uniqueness
+
+### Integration Tests Required
+- Full command parsing and execution
+- Multi-task scenarios
+- Edge cases (empty list, invalid IDs, etc.)
+
+### Manual Test Scenarios
+1. Add 5 tasks, complete 2, delete 1, list all
+2. Update task multiple times, verify changes
+3. Try all error conditions
+4. Verify task ordering
+5. Test all commands with invalid inputs
+
+---
+
+## Performance Requirements
+- Command response time: < 100ms for any operation
+- Support for up to 10,000 tasks in memory (reasonable upper bound)
+- No memory leaks during extended sessions
+
+---
+
+## UI/UX Requirements
+- Clear, consistent formatting
+- Visual distinction between complete/incomplete tasks
+- Helpful error messages
+- Command confirmation messages
+- Simple, intuitive command syntax
+- Color coding optional but encouraged (if using terminal colors from stdlib)
+
+---
+
+## Future Considerations (Not in Phase 1)
+- File persistence
+- Task filtering and search
+- Task categories/tags
+- Priority levels
+- Due dates
+- Task notes/comments
+- Bulk operations
+- Undo/redo functionality

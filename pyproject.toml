@@ -1,0 +1,29 @@
+[project]
+name = "todo-phase1-console"
+version = "1.0.0"
+description = "In-memory CLI todo application built with spec-driven development - Hackathon II Phase 1"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+license = {text = "MIT"}
+authors = [
+    {name = "Hackathon II Team"}
+]
+keywords = ["todo", "cli", "console", "task-manager", "spec-driven", "hackathon"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Environment :: Console",
+]
+
+[project.urls]
+Documentation = "https://github.com/yourusername/todo-phase1-console/blob/main/README.md"
+Repository = "https://github.com/yourusername/todo-phase1-console"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+

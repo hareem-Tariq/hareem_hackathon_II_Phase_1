@@ -1,0 +1,67 @@
+# Spec-Kit Constitution
+# Todo Phase 1 Console Application
+
+## Project Identity
+- **Name**: todo-phase1-console
+- **Type**: CLI-only, in-memory Python application
+- **Phase**: Phase 1 - Foundation
+
+## Core Principles
+
+### 1. Simplicity First
+- CLI-only interface
+- In-memory data storage only
+- No database integration
+- No file persistence
+- No external dependencies beyond Python standard library
+
+### 2. Clean Python Structure
+- Follow PEP 8 style guidelines
+- Clear separation of concerns
+- Modular design with focused functions
+- Type hints for clarity
+- Comprehensive docstrings
+
+### 3. Deterministic Behavior
+- Predictable output for given inputs
+- Consistent command responses
+- Clear error messages
+- No hidden state changes
+- Reproducible behavior across runs
+
+### 4. Code Quality Standards
+- Readability over cleverness
+- Explicit over implicit
+- Self-documenting code
+- Minimal complexity
+- Clear naming conventions
+
+### 5. Technical Constraints
+- Python 3.13+ required
+- Standard library only
+- No third-party packages
+- No network calls
+- No file I/O operations
+
+## Development Philosophy
+- Specifications before implementation
+- Test requirements defined in specs
+- Clear acceptance criteria
+- User-centric design
+- Incremental delivery
+
+## Non-Goals (Phase 1)
+- Persistence across sessions
+- Multi-user support
+- Web interface
+- API endpoints
+- Database integration
+- Configuration files
+- Advanced features (tags, priorities, due dates)
+
+## Success Criteria
+- All specifications met
+- Clean, readable code
+- Working CLI interface
+- All user stories satisfied
+- Deterministic behavior verified

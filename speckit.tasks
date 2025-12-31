@@ -1,0 +1,1076 @@
+# Spec-Kit Tasks
+# Todo Phase 1 Console Application - Implementation Tasks
+
+## Task Overview
+This document breaks down the architectural plan into discrete, actionable implementation tasks. Each task is self-contained with clear preconditions, deliverables, and success criteria.
+
+---
+
+## T-001: Project Scaffolding
+
+### Description
+Create the complete folder structure and empty module files with proper package initialization.
+
+### Preconditions
+- None (first task)
+
+### Files to Create
+```
+src/__init__.py
+src/main.py
+src/models/__init__.py
+src/models/task.py
+src/storage/__init__.py
+src/storage/task_store.py
+src/commands/__init__.py
+src/commands/base.py
+src/commands/add.py
+src/commands/list.py
+src/commands/update.py
+src/commands/delete.py
+src/commands/complete.py
+src/commands/help.py
+src/parsers/__init__.py
+src/parsers/command_parser.py
+src/ui/__init__.py
+src/ui/formatter.py
+tests/__init__.py
+tests/test_task.py
+tests/test_task_store.py
+tests/test_commands.py
+tests/test_parser.py
+```
+
+### Files to Modify
+- `main.py` (root level) - Update to import and call src.main
+
+### Expected Behavior
+- All directories exist
+- All `__init__.py` files are present
+- Project structure matches speckit.plan
+- Python can import all modules without errors
+- Root `main.py` serves as entry point
+
+### Mapping to Spec
+- Infrastructure for all user stories (US-1 through US-5)
+
+### Acceptance Criteria
+- [ ] All folders created under `src/`
+- [ ] All module files exist
+- [ ] All `__init__.py` files present and valid
+- [ ] `python -m src.main` runs without import errors
+- [ ] Project structure verified
+
+---
+
+## T-002: Task Data Model
+
+### Description
+Implement the Task class with field validation and business rules.
+
+### Preconditions
+- T-001 completed (project structure exists)
+
+### Files to Modify
+- `src/models/task.py`
+
+### Expected Behavior
+- Task class with id, title, description, completed fields
+- Type hints for all fields
+- Validation methods for title and description
+- Title validation: non-empty, max 200 characters
+- Description validation: optional, max 1000 characters
+- Default values: description="", completed=False
+- `__str__()` method for readable representation
+- `to_dict()` method for serialization
+
+### Implementation Details
+```python
+class Task:
+    def __init__(self, id: int, title: str, description: str = "", completed: bool = False)
+    
+    @staticmethod
+    def validate_title(title: str) -> None:
+        # Raises ValueError if invalid
+    
+    @staticmethod
+    def validate_description(description: str) -> None:
+        # Raises ValueError if invalid
+    
+    def to_dict(self) -> dict:
+        # Returns task as dictionary
+    
+    def __str__(self) -> str:
+        # Returns readable representation
+```
+
+### Mapping to Spec
+- US-1 (Add Task): AC-1.6, AC-1.7, AC-1.8
+- Data Model specification from speckit.specify
+
+### Acceptance Criteria
+- [ ] Task class created with all fields
+- [ ] Title validation enforces non-empty and max 200 chars
+- [ ] Description validation enforces max 1000 chars
+- [ ] Default values work correctly
+- [ ] ValueError raised for invalid inputs
+- [ ] `to_dict()` returns correct structure
+- [ ] `__str__()` returns readable format
+
+---
+
+## T-003: Task Store (In-Memory Storage)
+
+### Description
+Implement the TaskStore class for in-memory CRUD operations.
+
+### Preconditions
+- T-002 completed (Task model exists)
+
+### Files to Modify
+- `src/storage/task_store.py`
+
+### Expected Behavior
+- TaskStore class manages dictionary of tasks
+- Auto-incrementing ID generation
+- Add task: creates new task with unique ID
+- Get task by ID: returns task or None
+- Get all tasks: returns list ordered by ID
+- Update task: modifies title/description
+- Delete task: removes and returns task or None
+- Toggle completion: updates completed status
+
+### Implementation Details
+```python
+class TaskStore:
+    def __init__(self):
+        self._tasks: dict[int, Task] = {}
+        self._next_id: int = 1
+    
+    def add_task(self, title: str, description: str = "") -> Task
+    def get_task(self, task_id: int) -> Task | None
+    def get_all_tasks(self) -> list[Task]
+    def update_task(self, task_id: int, title: str | None = None, description: str | None = None) -> Task
+    def delete_task(self, task_id: int) -> Task | None
+    def toggle_complete(self, task_id: int, completed: bool) -> Task
+    def _generate_id(self) -> int
+```
+
+### Mapping to Spec
+- US-1 (Add Task): AC-1.3, AC-1.4
+- US-2 (View Tasks): AC-2.1, AC-2.5, AC-2.6
+- US-3 (Update Task): Core functionality
+- US-4 (Delete Task): AC-4.3, AC-4.6
+- US-5 (Toggle Complete): Core functionality
+
+### Acceptance Criteria
+- [ ] TaskStore initializes with empty dictionary
+- [ ] IDs auto-increment starting from 1
+- [ ] add_task creates and returns new Task
+- [ ] get_task returns correct task or None
+- [ ] get_all_tasks returns sorted list by ID
+- [ ] update_task modifies fields correctly
+- [ ] delete_task removes and returns task
+- [ ] toggle_complete updates status
+- [ ] Deleted task IDs are not reused
+- [ ] Returns None for non-existent IDs
+
+---
+
+## T-004: UI Formatter
+
+### Description
+Implement output formatting functions for consistent display.
+
+### Preconditions
+- T-002 completed (Task model exists)
+
+### Files to Modify
+- `src/ui/formatter.py`
+
+### Expected Behavior
+- Format task list with checkboxes
+- Format single task details
+- Format success messages with ✓
+- Format error messages with ✗
+- Format welcome and goodbye messages
+- Format help text
+- Completed tasks show [✓], incomplete show [ ]
+
+### Implementation Details
+```python
+def format_task_list(tasks: list[Task]) -> str
+def format_task_detail(task: Task) -> str
+def format_success(message: str) -> str
+def format_error(message: str) -> str
+def format_welcome() -> str
+def format_goodbye() -> str
+def format_help() -> str
+```
+
+### Mapping to Spec
+- US-2 (View Tasks): AC-2.2, AC-2.3, AC-2.4
+- CLI Interaction Examples from all user stories
+- UI/UX Requirements section
+
+### Acceptance Criteria
+- [ ] Task list shows [✓] for completed, [ ] for incomplete
+- [ ] Task details include all fields formatted
+- [ ] Success messages have ✓ prefix
+- [ ] Error messages have ✗ prefix
+- [ ] Empty list shows helpful message
+- [ ] Welcome message displays on startup
+- [ ] Goodbye message displays on exit
+- [ ] Help text shows all commands
+
+---
+
+## T-005: Command Base Class
+
+### Description
+Implement abstract Command base class and common functionality.
+
+### Preconditions
+- T-003 completed (TaskStore exists)
+
+### Files to Modify
+- `src/commands/base.py`
+
+### Expected Behavior
+- Abstract base class for all commands
+- Requires execute() and validate_args() implementation
+- Provides TaskStore reference to all commands
+- Common utility methods for formatting
+
+### Implementation Details
+```python
+from abc import ABC, abstractmethod
+
+class Command(ABC):
+    def __init__(self, task_store: TaskStore):
+        self.task_store = task_store
+    
+    @abstractmethod
+    def execute(self, args: list[str]) -> str:
+        pass
+    
+    @abstractmethod
+    def validate_args(self, args: list[str]) -> None:
+        pass
+```
+
+### Mapping to Spec
+- Command Reference section
+- Command Behavior Standards
+
+### Acceptance Criteria
+- [ ] Command is abstract base class
+- [ ] Cannot instantiate Command directly
+- [ ] Subclasses must implement execute()
+- [ ] Subclasses must implement validate_args()
+- [ ] TaskStore is accessible to all commands
+- [ ] Abstract methods raise NotImplementedError if not overridden
+
+---
+
+## T-006: Add Task Command
+
+### Description
+Implement AddCommand to create new tasks.
+
+### Preconditions
+- T-003 completed (TaskStore exists)
+- T-004 completed (Formatter exists)
+- T-005 completed (Command base exists)
+
+### Files to Modify
+- `src/commands/add.py`
+
+### Expected Behavior
+- Parse title from args[0]
+- Parse optional description from args[1]
+- Validate title is not empty
+- Validate title max 200 chars
+- Validate description max 1000 chars
+- Create task via TaskStore
+- Return formatted success message with task details
+
+### Implementation Details
+```python
+class AddCommand(Command):
+    def validate_args(self, args: list[str]) -> None:
+        # Must have at least 1 arg (title)
+        # Validate title constraints
+        # If description provided, validate it
+    
+    def execute(self, args: list[str]) -> str:
+        # Extract title and description
+        # Create task via task_store.add_task()
+        # Format and return success message
+```
+
+### Mapping to Spec
+- US-1 (Add Task): All acceptance criteria
+- CLI examples: `add "Buy groceries"`
+- CLI examples: `add "Write report" "Complete quarterly sales report by Friday"`
+
+### Acceptance Criteria
+- [ ] Accepts 1 argument (title only)
+- [ ] Accepts 2 arguments (title + description)
+- [ ] Validates title is not empty (AC-1.6)
+- [ ] Validates title max 200 chars (AC-1.7)
+- [ ] Validates description max 1000 chars (AC-1.8)
+- [ ] Creates task with auto-generated ID (AC-1.3)
+- [ ] New tasks default to incomplete (AC-1.4)
+- [ ] Returns success message with task details (AC-1.5)
+- [ ] Raises ValueError for invalid inputs
+
+---
+
+## T-007: List Tasks Command
+
+### Description
+Implement ListCommand to view all tasks or single task details.
+
+### Preconditions
+- T-003 completed (TaskStore exists)
+- T-004 completed (Formatter exists)
+- T-005 completed (Command base exists)
+
+### Files to Modify
+- `src/commands/list.py`
+
+### Expected Behavior
+- With no args: display all tasks
+- With task ID arg: display single task details
+- Show completion status visually
+- Handle empty task list gracefully
+- Sort tasks by ID
+
+### Implementation Details
+```python
+class ListCommand(Command):
+    def validate_args(self, args: list[str]) -> None:
+        # 0 args = list all
+        # 1 arg = list single (must be valid int)
+    
+    def execute(self, args: list[str]) -> str:
+        if len(args) == 0:
+            # Get all tasks and format list
+        else:
+            # Get single task and format details
+            # Raise ValueError if not found
+```
+
+### Mapping to Spec
+- US-2 (View Tasks): All acceptance criteria
+- CLI examples: `list`
+- CLI examples: `list 2`
+
+### Acceptance Criteria
+- [ ] Lists all tasks when no args (AC-2.1)
+- [ ] Shows ID, title, and status for each task (AC-2.2)
+- [ ] Completed tasks visually distinguished (AC-2.3)
+- [ ] Shows message when no tasks exist (AC-2.4)
+- [ ] Tasks ordered by ID (AC-2.5)
+- [ ] Shows full details for single task (AC-2.6)
+- [ ] Raises ValueError if task ID not found
+
+---
+
+## T-008: Update Task Command
+
+### Description
+Implement UpdateCommand to modify task title or description.
+
+### Preconditions
+- T-003 completed (TaskStore exists)
+- T-004 completed (Formatter exists)
+- T-005 completed (Command base exists)
+
+### Files to Modify
+- `src/commands/update.py`
+
+### Expected Behavior
+- Parse task ID from args[0]
+- Parse field name from args[1] (title/description)
+- Parse new value from args[2]
+- Validate task exists
+- Validate new value constraints
+- Update task via TaskStore
+- Return formatted success with updated task
+
+### Implementation Details
+```python
+class UpdateCommand(Command):
+    def validate_args(self, args: list[str]) -> None:
+        # Must have 3 args: id, field, value
+        # Validate ID is int
+        # Validate field is "title" or "description"
+        # Validate value constraints based on field
+    
+    def execute(self, args: list[str]) -> str:
+        # Parse arguments
+        # Update task via task_store.update_task()
+        # Format and return success message
+```
+
+### Mapping to Spec
+- US-3 (Update Task): All acceptance criteria
+- CLI examples: `update 1 title "Buy groceries and cook dinner"`
+- CLI examples: `update 2 description "Q4 sales report - include regional breakdowns"`
+
+### Acceptance Criteria
+- [ ] Updates task title by ID (AC-3.1)
+- [ ] Updates task description by ID (AC-3.2)
+- [ ] Returns success with updated details (AC-3.4)
+- [ ] Raises ValueError if task not found (AC-3.5)
+- [ ] Validates title not empty (AC-3.6)
+- [ ] Validates title max 200 chars (AC-3.7)
+- [ ] Validates description max 1000 chars (AC-3.8)
+- [ ] Completion status unchanged (AC-3.9)
+
+---
+
+## T-009: Delete Task Command
+
+### Description
+Implement DeleteCommand to remove tasks.
+
+### Preconditions
+- T-003 completed (TaskStore exists)
+- T-004 completed (Formatter exists)
+- T-005 completed (Command base exists)
+
+### Files to Modify
+- `src/commands/delete.py`
+
+### Expected Behavior
+- Parse task ID from args[0]
+- Validate task exists
+- Delete task via TaskStore
+- Return confirmation with deleted task info
+
+### Implementation Details
+```python
+class DeleteCommand(Command):
+    def validate_args(self, args: list[str]) -> None:
+        # Must have 1 arg (task ID)
+        # Validate ID is int
+    
+    def execute(self, args: list[str]) -> str:
+        # Parse task ID
+        # Delete via task_store.delete_task()
+        # Raise ValueError if not found
+        # Format and return success message
+```
+
+### Mapping to Spec
+- US-4 (Delete Task): All acceptance criteria
+- CLI examples: `delete 1`
+
+### Acceptance Criteria
+- [ ] Deletes task by ID (AC-4.1)
+- [ ] Returns success confirmation (AC-4.2)
+- [ ] Task permanently removed (AC-4.3)
+- [ ] Raises ValueError if task not found (AC-4.4)
+- [ ] Subsequent task IDs unaffected (AC-4.6)
+
+---
+
+## T-010: Complete/Incomplete Commands
+
+### Description
+Implement CompleteCommand and IncompleteCommand to toggle task status.
+
+### Preconditions
+- T-003 completed (TaskStore exists)
+- T-004 completed (Formatter exists)
+- T-005 completed (Command base exists)
+
+### Files to Modify
+- `src/commands/complete.py`
+
+### Expected Behavior
+- CompleteCommand marks task as completed
+- IncompleteCommand marks task as incomplete
+- Parse task ID from args[0]
+- Validate task exists
+- Update status via TaskStore
+- Return confirmation with updated status
+
+### Implementation Details
+```python
+class CompleteCommand(Command):
+    def validate_args(self, args: list[str]) -> None:
+        # Must have 1 arg (task ID)
+    
+    def execute(self, args: list[str]) -> str:
+        # Mark complete via task_store.toggle_complete(id, True)
+
+class IncompleteCommand(Command):
+    def validate_args(self, args: list[str]) -> None:
+        # Must have 1 arg (task ID)
+    
+    def execute(self, args: list[str]) -> str:
+        # Mark incomplete via task_store.toggle_complete(id, False)
+```
+
+### Mapping to Spec
+- US-5 (Mark Complete/Incomplete): All acceptance criteria
+- CLI examples: `complete 2`
+- CLI examples: `incomplete 2`
+
+### Acceptance Criteria
+- [ ] Marks task as complete by ID (AC-5.1)
+- [ ] Marks task as incomplete by ID (AC-5.2)
+- [ ] Returns status change confirmation (AC-5.3)
+- [ ] Completed tasks show indicator (AC-5.4)
+- [ ] Raises ValueError if task not found (AC-5.5)
+- [ ] Status changes reflected in list view (AC-5.6)
+
+---
+
+## T-011: Help Command
+
+### Description
+Implement HelpCommand to display available commands and usage.
+
+### Preconditions
+- T-004 completed (Formatter exists)
+- T-005 completed (Command base exists)
+
+### Files to Modify
+- `src/commands/help.py`
+
+### Expected Behavior
+- Display all available commands
+- Show command syntax for each
+- Provide brief description
+- No arguments required
+
+### Implementation Details
+```python
+class HelpCommand(Command):
+    def validate_args(self, args: list[str]) -> None:
+        # No args required
+    
+    def execute(self, args: list[str]) -> str:
+        # Return formatted help text via formatter.format_help()
+```
+
+### Mapping to Spec
+- Command Reference section
+- Commands to Implement list (items 1-10)
+
+### Acceptance Criteria
+- [ ] Lists all commands
+- [ ] Shows syntax for each command
+- [ ] Includes brief descriptions
+- [ ] No arguments required
+- [ ] Clear, readable format
+
+---
+
+## T-012: Command Parser
+
+### Description
+Implement CommandParser to parse user input and route to commands.
+
+### Preconditions
+- T-005 through T-011 completed (all commands exist)
+
+### Files to Modify
+- `src/parsers/command_parser.py`
+
+### Expected Behavior
+- Tokenize input string (handle quotes)
+- Identify command name (case-insensitive)
+- Extract command arguments
+- Return appropriate Command object with args
+- Raise ValueError for invalid commands
+
+### Implementation Details
+```python
+import shlex
+
+class CommandParser:
+    def __init__(self, task_store: TaskStore):
+        self.task_store = task_store
+        self._register_commands()
+    
+    def _register_commands(self) -> None:
+        # Create command registry dictionary
+    
+    def parse(self, input_string: str) -> tuple[Command, list[str]]:
+        # Tokenize using shlex
+        # Extract command name
+        # Look up command in registry
+        # Return command and args
+    
+    def _tokenize(self, input_string: str) -> list[str]:
+        # Use shlex.split() for quote handling
+```
+
+### Mapping to Spec
+- Command Reference section
+- Command Behavior Standards
+- Input Parsing Strategy from speckit.plan
+
+### Acceptance Criteria
+- [ ] Parses all command types correctly
+- [ ] Handles quoted arguments properly
+- [ ] Case-insensitive command names
+- [ ] Trims whitespace from tokens
+- [ ] Raises ValueError for unknown commands
+- [ ] Returns command object and argument list
+- [ ] Handles empty input gracefully
+
+---
+
+## T-013: Main REPL Loop
+
+### Description
+Implement the main application entry point and REPL loop.
+
+### Preconditions
+- All previous tasks completed
+
+### Files to Modify
+- `src/main.py`
+- `main.py` (root)
+
+### Expected Behavior
+- Display welcome message on startup
+- Run REPL loop:
+  - Show prompt ("> ")
+  - Read user input
+  - Check for quit/exit
+  - Parse and execute command
+  - Display result
+  - Handle errors gracefully
+- Display goodbye message on exit
+
+### Implementation Details
+```python
+# src/main.py
+def display_welcome() -> None
+def display_goodbye() -> None
+def run_repl(parser: CommandParser) -> None
+def main() -> None
+
+# main.py (root)
+from src.main import main
+if __name__ == "__main__":
+    main()
+```
+
+### Mapping to Spec
+- Application Flow section
+- REPL Loop diagram from speckit.plan
+- Startup/Shutdown sequences
+
+### Acceptance Criteria
+- [ ] Displays welcome message on start
+- [ ] Shows prompt for user input
+- [ ] Executes commands correctly
+- [ ] Handles "quit" and "exit" commands
+- [ ] Catches and displays ValueError messages
+- [ ] Catches KeyboardInterrupt (Ctrl+C)
+- [ ] Continues running after errors
+- [ ] Displays goodbye message on exit
+- [ ] Can run via `python main.py`
+
+---
+
+## T-014: Input Validation Layer
+
+### Description
+Add comprehensive input validation across all commands.
+
+### Preconditions
+- T-006 through T-011 completed (all commands exist)
+
+### Files to Modify
+- `src/commands/add.py`
+- `src/commands/list.py`
+- `src/commands/update.py`
+- `src/commands/delete.py`
+- `src/commands/complete.py`
+
+### Expected Behavior
+- Validate argument count for each command
+- Validate ID arguments are positive integers
+- Validate string length constraints
+- Provide clear error messages for each validation failure
+- Prevent invalid data from reaching TaskStore
+
+### Validation Rules by Command
+- **add**: 1-2 args, title non-empty, length checks
+- **list**: 0-1 args, if arg then valid positive int
+- **update**: 3 args, valid ID, valid field name, length checks
+- **delete**: 1 arg, valid positive int
+- **complete/incomplete**: 1 arg, valid positive int
+
+### Mapping to Spec
+- Error Handling section
+- Command Behavior Standards
+- All user story acceptance criteria related to validation
+
+### Acceptance Criteria
+- [ ] All commands validate argument count
+- [ ] ID validation rejects non-integers
+- [ ] ID validation rejects negative/zero values
+- [ ] String length validation in add command
+- [ ] String length validation in update command
+- [ ] Field name validation in update command
+- [ ] Clear error messages for each validation type
+- [ ] ValueError raised for all validation failures
+
+---
+
+## T-015: Unit Tests - Task Model
+
+### Description
+Write comprehensive unit tests for Task class.
+
+### Preconditions
+- T-002 completed (Task model exists)
+
+### Files to Modify
+- `tests/test_task.py`
+
+### Expected Behavior
+- Test valid task creation
+- Test title validation (empty, too long)
+- Test description validation (too long)
+- Test default values
+- Test to_dict() serialization
+- Test __str__() representation
+
+### Test Cases
+```python
+test_create_valid_task()
+test_create_task_with_defaults()
+test_validate_title_empty()
+test_validate_title_too_long()
+test_validate_description_too_long()
+test_to_dict_format()
+test_str_representation()
+```
+
+### Mapping to Spec
+- Testing Requirements section
+- Unit Tests Required
+
+### Acceptance Criteria
+- [ ] All test cases pass
+- [ ] Tests cover valid inputs
+- [ ] Tests cover invalid inputs
+- [ ] Tests verify error messages
+- [ ] Tests check default values
+- [ ] Code coverage >90% for task.py
+
+---
+
+## T-016: Unit Tests - Task Store
+
+### Description
+Write comprehensive unit tests for TaskStore class.
+
+### Preconditions
+- T-003 completed (TaskStore exists)
+
+### Files to Modify
+- `tests/test_task_store.py`
+
+### Expected Behavior
+- Test all CRUD operations
+- Test ID generation
+- Test non-existent ID handling
+- Test task ordering
+- Test ID persistence after deletion
+
+### Test Cases
+```python
+test_add_task()
+test_get_task_exists()
+test_get_task_not_found()
+test_get_all_tasks_empty()
+test_get_all_tasks_ordered()
+test_update_task_title()
+test_update_task_description()
+test_update_task_not_found()
+test_delete_task()
+test_delete_task_not_found()
+test_toggle_complete()
+test_id_generation_sequential()
+test_id_not_reused_after_delete()
+```
+
+### Mapping to Spec
+- Testing Requirements section
+- Unit Tests Required
+
+### Acceptance Criteria
+- [ ] All test cases pass
+- [ ] Tests cover all public methods
+- [ ] Tests verify ID generation
+- [ ] Tests check error conditions
+- [ ] Code coverage >90% for task_store.py
+
+---
+
+## T-017: Unit Tests - Commands
+
+### Description
+Write unit tests for all command classes.
+
+### Preconditions
+- T-006 through T-011 completed (all commands exist)
+
+### Files to Modify
+- `tests/test_commands.py`
+
+### Expected Behavior
+- Test each command with valid inputs
+- Test each command with invalid inputs
+- Test argument validation
+- Test error message formatting
+- Mock TaskStore for isolation
+
+### Test Cases per Command
+- AddCommand: valid args, missing args, invalid title
+- ListCommand: list all, list one, not found, empty
+- UpdateCommand: update title, update description, not found, invalid
+- DeleteCommand: delete existing, delete not found
+- CompleteCommand: mark complete, not found
+- IncompleteCommand: mark incomplete, not found
+- HelpCommand: displays help
+
+### Mapping to Spec
+- Testing Requirements section
+- Unit Tests Required
+
+### Acceptance Criteria
+- [ ] All test cases pass
+- [ ] Each command tested in isolation
+- [ ] Validation errors tested
+- [ ] Success cases tested
+- [ ] Code coverage >90% for all command files
+
+---
+
+## T-018: Integration Tests
+
+### Description
+Write integration tests for full command workflows.
+
+### Preconditions
+- All implementation tasks completed (T-001 through T-014)
+
+### Files to Modify
+- `tests/test_integration.py` (create new file)
+
+### Expected Behavior
+- Test complete workflows
+- Test multi-step operations
+- Test state persistence across operations
+- Test error recovery
+- Use real components (not mocks)
+
+### Test Scenarios
+```python
+test_add_and_list_tasks()
+test_add_update_and_view()
+test_add_complete_and_list()
+test_add_delete_and_verify()
+test_multiple_operations_sequence()
+test_error_recovery()
+test_empty_list_operations()
+test_invalid_id_operations()
+```
+
+### Mapping to Spec
+- Testing Requirements section
+- Integration Tests Required
+- Manual Test Scenarios
+
+### Acceptance Criteria
+- [ ] All integration tests pass
+- [ ] Tests use real TaskStore
+- [ ] Tests verify state changes
+- [ ] Tests check error recovery
+- [ ] Multi-step scenarios work correctly
+
+---
+
+## T-019: Documentation
+
+### Description
+Create user-facing documentation and developer docs.
+
+### Preconditions
+- All implementation completed
+
+### Files to Create/Modify
+- `README.md` - User documentation
+- `DEVELOPMENT.md` - Developer guide (create new)
+- Module docstrings in all files
+
+### Expected Behavior
+- README has installation and usage instructions
+- README includes command reference
+- README has examples
+- DEVELOPMENT.md explains architecture
+- All modules have docstrings
+- All functions have docstrings
+- All classes have docstrings
+
+### README Contents
+- Project description
+- Installation (uv setup)
+- Running the application
+- Command reference with examples
+- Feature list
+- Limitations (no persistence)
+
+### Mapping to Spec
+- Documentation requirements
+- Success criteria
+
+### Acceptance Criteria
+- [ ] README.md is complete and clear
+- [ ] DEVELOPMENT.md explains architecture
+- [ ] All modules have module-level docstrings
+- [ ] All classes have class docstrings
+- [ ] All functions have docstrings with args/returns
+- [ ] Examples are accurate and tested
+
+---
+
+## T-020: Final Integration & Manual Testing
+
+### Description
+Perform manual testing of the complete application.
+
+### Preconditions
+- All other tasks completed
+
+### Files to Modify
+- None (testing only)
+
+### Expected Behavior
+- All manual test scenarios pass
+- Application runs smoothly
+- Error handling works as expected
+- User experience is intuitive
+
+### Manual Test Checklist
+```
+[ ] Add multiple tasks with various inputs
+[ ] View empty task list
+[ ] View populated task list
+[ ] View single task details
+[ ] Update task titles
+[ ] Update task descriptions
+[ ] Mark tasks complete
+[ ] Mark tasks incomplete
+[ ] Delete tasks
+[ ] Test all error conditions:
+    [ ] Empty title
+    [ ] Title too long
+    [ ] Description too long
+    [ ] Invalid task ID
+    [ ] Non-existent task ID
+    [ ] Invalid commands
+    [ ] Malformed input
+[ ] Test help command
+[ ] Test quit command
+[ ] Test exit command
+[ ] Verify task IDs persist correctly
+[ ] Verify completion status displays correctly
+[ ] Check response times (<100ms)
+```
+
+### Mapping to Spec
+- Testing Requirements section
+- Manual Test Scenarios
+- Success Criteria
+
+### Acceptance Criteria
+- [ ] All manual tests pass
+- [ ] No crashes or unexpected errors
+- [ ] All user stories satisfied
+- [ ] All acceptance criteria met
+- [ ] Application ready for delivery
+
+---
+
+## Task Dependencies
+
+```
+T-001 (Scaffolding)
+  ├─→ T-002 (Task Model)
+  │    ├─→ T-003 (TaskStore)
+  │    │    ├─→ T-005 (Command Base)
+  │    │    │    ├─→ T-006 (Add Command)
+  │    │    │    ├─→ T-007 (List Command)
+  │    │    │    ├─→ T-008 (Update Command)
+  │    │    │    ├─→ T-009 (Delete Command)
+  │    │    │    ├─→ T-010 (Complete/Incomplete)
+  │    │    │    └─→ T-011 (Help Command)
+  │    │    │         └─→ T-012 (Parser)
+  │    │    │              └─→ T-013 (Main REPL)
+  │    │    │                   └─→ T-014 (Validation)
+  │    │    │                        └─→ T-020 (Manual Testing)
+  │    │    └─→ T-016 (TaskStore Tests)
+  │    └─→ T-015 (Task Tests)
+  └─→ T-004 (Formatter)
+       └─→ T-017 (Command Tests)
+            └─→ T-018 (Integration Tests)
+                 └─→ T-019 (Documentation)
+                      └─→ T-020 (Manual Testing)
+```
+
+## Recommended Implementation Order
+
+**Phase 1A - Foundation (Days 1-2)**:
+1. T-001: Scaffolding
+2. T-002: Task Model
+3. T-003: TaskStore
+4. T-004: Formatter
+
+**Phase 1B - Commands (Days 3-4)**:
+5. T-005: Command Base
+6. T-006: Add Command
+7. T-007: List Command
+8. T-008: Update Command
+9. T-009: Delete Command
+10. T-010: Complete/Incomplete Commands
+11. T-011: Help Command
+
+**Phase 1C - Integration (Day 5)**:
+12. T-012: Parser
+13. T-013: Main REPL
+14. T-014: Validation
+
+**Phase 1D - Testing (Days 6-7)**:
+15. T-015: Task Tests
+16. T-016: TaskStore Tests
+17. T-017: Command Tests
+18. T-018: Integration Tests
+
+**Phase 1E - Polish (Day 8)**:
+19. T-019: Documentation
+20. T-020: Manual Testing
+
+---
+
+## Summary
+
+Total Tasks: 20
+Estimated Duration: 8 days (assuming 1-2 developers)
+Critical Path: T-001 → T-002 → T-003 → T-005 → T-006-T-011 → T-012 → T-013 → T-014 → T-020
+
+All tasks map directly to requirements in speckit.specify and architecture in speckit.plan. No code generation yet - ready for implementation phase.
